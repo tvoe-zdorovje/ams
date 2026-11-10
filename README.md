@@ -6,14 +6,15 @@ Run the project by Docker Compose
 Stop all containers and remove all images and volumes
 - `.reset_docker.sh`
 
-Run the project by k8s
-- `./infrastructure/k8s/start-cluster.sh`
+Run the project by k8s (see [infrastructure/k8s/scripts/README.md](infrastructure/k8s/scripts/README.md))
+- `./infrastructure/k8s/scripts/start-cluster.sh` - starts minikube and installs all namespaces
+- `./infrastructure/k8s/scripts/start-cluster.sh kafka infrastructure` - installs only the given namespaces
 
 Stop k8s cluster removing all namespaces
-- `./infrastructure/k8s/stop-cluster.sh`
+- `./infrastructure/k8s/scripts/stop-cluster.sh`
 
 Use `--delete` flag to delete the cluster
-- `./infrastructure/k8s/stop-cluster.sh --delete`
+- `./infrastructure/k8s/scripts/stop-cluster.sh --delete`
 
 
 Build docker images

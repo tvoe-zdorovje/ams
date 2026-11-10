@@ -22,6 +22,7 @@ spring:
     listener:
       ack-mode: manual
       missing-topics-fatal: false
+      observation-enabled: true
 
 ams:
   kafka:

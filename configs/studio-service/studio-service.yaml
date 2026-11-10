@@ -20,6 +20,8 @@ spring:
         schema.registry.url: ${KAFKA_SCHEMA_REGISTRY_URL}
         enable.idempotence: false
         acks: all
+    template:
+      observation-enabled: true
 
 ams:
   kafka:

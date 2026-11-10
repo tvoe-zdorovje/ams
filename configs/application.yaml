@@ -22,6 +22,18 @@ management:
     distribution:
       percentiles-histogram:
         all: true
+  tracing:
+    sampling:
+      probability: ${TRACING_COVERAGE:1.0}
+    propagation:
+      type: w3c
+  otlp:
+    tracing:
+      endpoint: ${ALLOY_OTPL_ENDPOINT}
+      transport: grpc
+  opentelemetry:
+    resource-attributes:
+      deployment.environment: ${ENVIRONMENT:dev}
   endpoints:
     web:
       exposure:
