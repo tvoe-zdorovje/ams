@@ -48,6 +48,14 @@ management:
       access: read_only
 
 logging:
+  structured:
+    format:
+      console: ecs
+    ecs:
+      service:
+        name: ${spring.application.name}
+        version: 1.0.0
+        environment: ${ENVIRONMENT:dev}
   pattern:
     console: "%clr(%d{yyyy-MM-dd HH:mm}){cyan} - %clr(%-5level){yellow} %clr(%logger{36}){green} - %msg%n"
   level:
