@@ -47,12 +47,16 @@ discovery.relabel "apollo_targets" {
 }
 
 prometheus.scrape "annotated_pods" {
-  targets         = array.concat(
+  targets          = array.concat(
     discovery.relabel.annotated_targets.output,
     discovery.relabel.apollo_targets.output,
   )
-  forward_to      = [prometheus.remote_write.default.receiver]
-  job_name        = "kubernetes-pods"
-  scrape_interval = sys.env("SCRAPE_INTERVAL")
-  scrape_timeout  = sys.env("SCRAPE_TIMEOUT")
+  forward_to       = [prometheus.remote_write.default.receiver]
+  job_name         = "kubernetes-pods"
+  scrape_interval  = sys.env("SCRAPE_INTERVAL")
+  scrape_timeout   = sys.env("SCRAPE_TIMEOUT")
+  scrape_protocols = [
+    "PrometheusText1.0.0",
+    "PrometheusText0.0.4",
+  ]
 }

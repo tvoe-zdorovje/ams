@@ -73,6 +73,7 @@ echo "=== 👨🏻‍🔧 Starting Kubernetes cluster 🆕 ==="
 
 if ! minikube status >/dev/null 2>&1; then
   minikube start --cpus=4 --memory=12g
+  minikube ssh 'echo "fs.inotify.max_user_instances = 8192" | sudo tee /etc/sysctl.d/99-inotify.conf && sudo sysctl -p /etc/sysctl.d/99-inotify.conf'
 else
   echo "Minikube already running"
 fi

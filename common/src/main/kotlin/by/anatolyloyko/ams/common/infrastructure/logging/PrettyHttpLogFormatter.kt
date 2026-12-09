@@ -2,6 +2,8 @@ package by.anatolyloyko.ams.common.infrastructure.logging
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.SerializationFeature
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.zalando.logbook.Correlation
 import org.zalando.logbook.HttpMessage
@@ -12,12 +14,25 @@ import org.zalando.logbook.Precorrelation
 import org.zalando.logbook.StructuredHttpLogFormatter
 import java.util.Optional
 
+private const val TRUNCATED_MSG_TAIL = "<TRUNCATED>"
+
+private const val DEFAULT_BODY_SIZE_THRESHOLD = 4096
+
 /**
  * A custom implementation of [StructuredHttpLogFormatter] that formats HTTP logs in a human-readable,
  * pretty-printed JSON structure.
  */
 @Component
-class PrettyHttpLogFormatter : StructuredHttpLogFormatter {
+class PrettyHttpLogFormatter(
+    @Value("\${logbook.write.max-body-size}")
+    maxBodySize: Int,
+) : StructuredHttpLogFormatter {
+    private val maxBodySize = if (maxBodySize > 0) {
+        maxBodySize
+    } else {
+        DEFAULT_BODY_SIZE_THRESHOLD
+    } - TRUNCATED_MSG_TAIL.length
+
     private val objectMapper = ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT)
 
     /**
@@ -62,8 +77,19 @@ class PrettyHttpLogFormatter : StructuredHttpLogFormatter {
      * @return An optional containing the parsed JSON body as a [Map], or empty if the body is empty.
      * @see StructuredHttpLogFormatter.prepareBody
      */
-    override fun prepareBody(message: HttpMessage): Optional<Any> = super.prepareBody(message)
-        .map { objectMapper.readValue(it as String, Map::class.java) }
+    @Suppress("UNCHECKED_CAST")
+    override fun prepareBody(message: HttpMessage): Optional<Any> = (super.prepareBody(message) as Optional<String>)
+        .map {
+            val isSizeExceeded = it.length > maxBodySize
+            if (message.supportPrettyFormatting() && !isSizeExceeded) {
+                objectMapper.readValue(it as String, Map::class.java)
+            } else {
+                val body = if (isSizeExceeded) {
+                    "${it.substring(0, maxBodySize)}$TRUNCATED_MSG_TAIL"
+                } else it
+                mapOf("RAW_RESPONSE" to body)
+            }
+        }
 
     /**
      * Serializes the given structured content into a formatted JSON string.
@@ -79,4 +105,12 @@ class PrettyHttpLogFormatter : StructuredHttpLogFormatter {
      * @return `"Incoming"` if the message originated remotely, `"Outgoing"` otherwise.
      */
     private fun HttpMessage.direction(): String = if (origin == Origin.REMOTE) "Incoming" else "Outgoing"
+
+    /**
+     * Determines whether the HTTP message supports formatting as JSON by the content type.
+     *
+     * @return 'true' if the content type is 'application/json', otherwise 'false'
+     */
+    private fun HttpMessage.supportPrettyFormatting(): Boolean =
+        contentType?.lowercase() == MediaType.APPLICATION_JSON_VALUE
 }

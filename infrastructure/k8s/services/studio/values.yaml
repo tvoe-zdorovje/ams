@@ -6,6 +6,8 @@ postgresql:
     tag: 15.4.0-debian-11-r45
   auth:
     existingSecret: "studio-service-postgresql"
+  commonLabels:
+    app.kubernetes.io/name: "studio-service-postgresql"
   primary:
     persistence:
       enabled: true
