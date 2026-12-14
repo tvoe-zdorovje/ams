@@ -30,6 +30,13 @@ They are always installed in this order (dependency order), regardless of the ar
 
 Already installed Helm releases are skipped, so the script can be re-run to add namespaces.
 
+## Telemetry secrets
+
+The Grafana LGTM chart generates random S3 and Grafana admin credentials on first install and
+preserves the Kubernetes Secrets when the release is uninstalled. Reinstall with the same release
+name and namespace to reuse the credentials and persistent data. Do not delete the retained
+Secrets or PVCs if you intend to reuse them.
+
 A single namespace can also be installed into an already running minikube directly:
 
 ```bash

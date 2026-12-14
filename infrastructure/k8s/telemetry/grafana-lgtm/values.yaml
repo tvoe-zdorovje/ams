@@ -1,11 +1,71 @@
-# TODO: configure storages
+# Shared SeaweedFS S3 endpoint used by Loki / Mimir / Tempo.
+# Release name is `lgtm` (see infrastructure/k8s/scripts/namespaces/telemetry.sh).
+# S3 endpoint (all-in-one): lgtm-seaweedfs-all-in-one.telemetry.svc.cluster.local:8333
+# The chart generates and retains the credential Secrets on first install.
+# Reinstall with the same release name and namespace to reuse them and the PVCs.
+
+seaweedfs:
+  enabled: true
+
+  # Single-node layout for local minikube / telemetry namespace.
+  # Disables the split master/volume/filer/s3 deployments.
+  master:
+    enabled: false
+  volume:
+    enabled: false
+  filer:
+    enabled: false
+
+  allInOne:
+    enabled: true
+    replicas: 1
+    updateStrategy:
+      type: Recreate
+    data:
+      type: persistentVolumeClaim
+      size: 2Gi
+      # Uses the cluster default StorageClass (standard on minikube).
+      storageClass: null
+      annotations:
+        helm.sh/resource-policy: keep
+    logs:
+      type: emptyDir
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+    s3:
+      enabled: true
+      enableAuth: true
+      createBuckets:
+        - name: loki-chunks
+        - name: loki-ruler
+        - name: mimir-tsdb
+        - name: mimir-ruler
+        - name: tempo
+
+  # SeaweedFS reads credentials from this existing Secret; the chart generates
+  # its S3 identity config without rendering the credential values.
+  s3:
+    enableAuth: true
+    credentials:
+      admin:
+        existingSecret: lgtm-s3-credentials
+        accessKeyKey: AWS_ACCESS_KEY_ID
+        secretKeyKey: AWS_SECRET_ACCESS_KEY
+
 grafana:
   enabled: true
 
   adminUser: "admin"
   adminPassword: "admin"
 #  admin:
-#    existingSecret:
+#    existingSecret: lgtm-grafana-admin
+#    userKey: admin-user
+#    passwordKey: admin-password
 
   ingress:
     enabled: true
@@ -101,7 +161,7 @@ loki:
       configs:
         - from: "2024-04-01"
           store: tsdb
-          object_store: filesystem
+          object_store: s3
           schema: v13
           index:
             prefix: loki_index_
@@ -110,7 +170,17 @@ loki:
     auth_enabled: false
 
     storage:
-      type: filesystem
+      type: s3
+      bucketNames:
+        chunks: loki-chunks
+        ruler: loki-ruler
+      s3:
+        endpoint: lgtm-seaweedfs-all-in-one.telemetry.svc.cluster.local:8333
+        region: us-east-1
+        accessKeyId: "${AWS_ACCESS_KEY_ID}"
+        secretAccessKey: "${AWS_SECRET_ACCESS_KEY}"
+        s3ForcePathStyle: true
+        insecure: true
 
     limits_config:
       allow_structured_metadata: true
@@ -119,7 +189,7 @@ loki:
 
     compactor:
       retention_enabled: true
-      delete_request_store: filesystem
+      delete_request_store: s3
       working_directory: /var/loki/compactor
       compaction_interval: 10m
       retention_delete_delay: 2h
@@ -141,7 +211,9 @@ loki:
   singleBinary:
     replicas: 1
     persistence:
-      enabled: false
+      enabled: true
+      annotations:
+        helm.sh/resource-policy: keep
     resources:
       limits:
         cpu: 3
@@ -153,6 +225,13 @@ loki:
       # Keep a little bit lower than memory limits
       - name: GOMEMLIMIT
         value: 3750MiB
+
+  defaults:
+    extraArgs:
+      - -config.expand-env=true
+    extraEnvFrom:
+      - secretRef:
+          name: lgtm-s3-credentials
 
   chunksCache:
     # default is 500MB, with limited memory keep this smaller
@@ -191,6 +270,10 @@ loki:
 
 mimir:
   enabled: true
+  global:
+    extraEnvFrom:
+      - secretRef:
+          name: lgtm-s3-credentials
   mimir:
     structuredConfig:
       ingest_storage:
@@ -199,6 +282,23 @@ mimir:
           address: null
           topic: null
           auto_create_topic_default_partitions: null
+      common:
+        storage:
+          backend: s3
+          s3:
+            endpoint: lgtm-seaweedfs-all-in-one.telemetry.svc.cluster.local:8333
+            access_key_id: "${AWS_ACCESS_KEY_ID}"
+            secret_access_key: "${AWS_SECRET_ACCESS_KEY}"
+            insecure: true
+            bucket_lookup_type: path
+      blocks_storage:
+        backend: s3
+        s3:
+          bucket_name: mimir-tsdb
+      ruler_storage:
+        backend: s3
+        s3:
+          bucket_name: mimir-ruler
       distributor:
         remote_timeout: 2s
       ingester:
@@ -211,14 +311,9 @@ mimir:
           zone_awareness_enabled: false
           replication_factor: 1
 
+  # Object storage is provided by the SeaweedFS subchart.
   minio:
-    enabled: true
-    resources:
-      requests:
-        cpu: 50m
-        memory: 128Mi
-      limits:
-        memory: 256Mi
+    enabled: false
   kafka:
     enabled: false
 
@@ -253,6 +348,10 @@ mimir:
     replicas: 1
     zoneAwareReplication:
       enabled: false
+    persistentVolume:
+      enabled: true
+      annotations:
+        helm.sh/resource-policy: keep
     resources:
       requests:
         cpu: 100m
@@ -301,6 +400,10 @@ mimir:
 
   compactor:
     replicas: 1
+    persistentVolume:
+      enabled: true
+      annotations:
+        helm.sh/resource-policy: keep
     resources:
       requests:
         cpu: 50m
@@ -313,11 +416,21 @@ tempo:
   tempo:
     storage:
       trace:
-        backend: local
-        local:
-          path: /var/tempo/traces
+        backend: s3
+        s3:
+          bucket: tempo
+          endpoint: lgtm-seaweedfs-all-in-one.telemetry.svc.cluster.local:8333
+          access_key: "${AWS_ACCESS_KEY_ID}"
+          secret_key: "${AWS_SECRET_ACCESS_KEY}"
+          insecure: true
+          forcepathstyle: true
         wal:
           path: /var/tempo/wal
+    extraArgs:
+      config.expand-env: true
+    extraEnvFrom:
+      - secretRef:
+          name: lgtm-s3-credentials
     retention: 8h
     resources:
       requests:
@@ -326,9 +439,12 @@ tempo:
       limits:
         memory: 1Gi
 
+  # WAL only; trace blocks live in SeaweedFS.
   persistence:
     enabled: true
     size: 1Gi
+    annotations:
+      helm.sh/resource-policy: keep
 
   receivers:
     otlp:

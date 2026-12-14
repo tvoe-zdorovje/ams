@@ -5,6 +5,11 @@ type: application
 version: 0.1.0
 
 dependencies:
+  - name: seaweedfs
+    alias: seaweedfs
+    condition: seaweedfs.enabled
+    repository: "https://seaweedfs.github.io/seaweedfs/helm"
+    version: "^4.57.0"
   - name: grafana
     alias: grafana
     condition: grafana.enabled
