@@ -28,6 +28,8 @@ spring:
     url: jdbc:postgresql://localhost:5444/studio_db
     username: stsportal
     password: stsportal
+    hikari:
+      pool-name: ${spring.application.name}-db
   kafka:
     bootstrap-servers: localhost:29092
     producer:

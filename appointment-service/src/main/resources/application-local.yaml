@@ -26,6 +26,8 @@ spring:
     url: jdbc:postgresql://localhost:5442/administration_dbappointment_db
     username: apsportal
     password: apsportal
+    hikari:
+      pool-name: ${spring.application.name}-db
 
 management:
   metrics:

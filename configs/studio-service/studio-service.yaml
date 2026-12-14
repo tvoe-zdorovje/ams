@@ -11,6 +11,8 @@ spring:
     url: jdbc:postgresql://${DBHOST}:${DBPORT}/${DBNAME}
     username: ${DBUSER}
     password: ${DBPASS}
+    hikari:
+      pool-name: ${spring.application.name}-db
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     producer:

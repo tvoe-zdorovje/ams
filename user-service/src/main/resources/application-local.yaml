@@ -28,6 +28,8 @@ spring:
     url: jdbc:postgresql://localhost:5445/user_db
     username: ussportal
     password: ussportal
+    hikari:
+      pool-name: ${spring.application.name}-db
   kafka:
     bootstrap-servers: localhost:29092
     consumer:

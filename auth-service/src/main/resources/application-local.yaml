@@ -19,11 +19,13 @@ spring:
       jdbcUrl: jdbc:postgresql://localhost:5445/user_db
       username: ausportal
       password: ausportal
+      pool-name: ${spring.application.name}-db
     administration-db:
       driver-class-name: org.postgresql.Driver
       jdbcUrl: jdbc:postgresql://localhost:5441/administration_db
       username: ausportal
       password: ausportal
+      pool-name: ${spring.application.name}-db
   data:
     redis:
       connect-timeout: 3s

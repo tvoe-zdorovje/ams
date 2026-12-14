@@ -26,6 +26,8 @@ spring:
     url: jdbc:postgresql://localhost:5441/administration_db
     username: adsportal
     password: adsportal
+    hikari:
+      pool-name: ${spring.application.name}-db
   kafka:
     bootstrap-servers: localhost:29092
     producer:

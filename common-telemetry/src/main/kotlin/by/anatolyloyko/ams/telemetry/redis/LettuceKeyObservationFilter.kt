@@ -22,8 +22,14 @@ class LettuceKeyObservationFilter : ObservationFilter {
                 .requiredCommand
                 .args
                 ?.firstEncodedKey
-                ?.let { StandardCharsets.UTF_8.decode(it.duplicate()).toString() }
-                ?.let { context.addHighCardinalityKeyValue(KeyValue.of(DB_REDIS_KEY, it)) }
+                ?.let {
+                    context.addHighCardinalityKeyValue(
+                        KeyValue.of(
+                            DB_REDIS_KEY,
+                            StandardCharsets.UTF_8.decode(it.duplicate()).toString()
+                        )
+                    )
+                }
         }
 
         return context

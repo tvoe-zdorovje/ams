@@ -24,7 +24,7 @@ private const val DEFAULT_BODY_SIZE_THRESHOLD = 4096
  */
 @Component
 class PrettyHttpLogFormatter(
-    @Value("\${logbook.write.max-body-size}")
+    @Value("\${logbook.write.max-body-size:$DEFAULT_BODY_SIZE_THRESHOLD}")
     maxBodySize: Int,
 ) : StructuredHttpLogFormatter {
     private val maxBodySize = if (maxBodySize > 0) {
@@ -84,9 +84,7 @@ class PrettyHttpLogFormatter(
             if (message.supportPrettyFormatting() && !isSizeExceeded) {
                 objectMapper.readValue(it as String, Map::class.java)
             } else {
-                val body = if (isSizeExceeded) {
-                    "${it.substring(0, maxBodySize)}$TRUNCATED_MSG_TAIL"
-                } else it
+                val body = if (isSizeExceeded) "${it.substring(0, maxBodySize)}$TRUNCATED_MSG_TAIL" else it
                 mapOf("RAW_RESPONSE" to body)
             }
         }

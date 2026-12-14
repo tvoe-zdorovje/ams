@@ -26,6 +26,8 @@ spring:
     url: jdbc:postgresql://localhost:5443/brand_db
     username: brsportal
     password: brsportal
+    hikari:
+      pool-name: ${spring.application.name}-db
   kafka:
     bootstrap-servers: localhost:29092
     producer:
