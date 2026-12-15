@@ -1,5 +1,6 @@
 package by.anatolyloyko.ams.auth.token.action
 
+import io.micrometer.observation.annotation.Observed
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.stereotype.Component

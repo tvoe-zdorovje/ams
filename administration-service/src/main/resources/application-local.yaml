@@ -26,6 +26,8 @@ spring:
     url: jdbc:postgresql://localhost:5441/administration_db
     username: adsportal
     password: adsportal
+    hikari:
+      pool-name: ${spring.application.name}-db
   kafka:
     bootstrap-servers: localhost:29092
     producer:
@@ -60,14 +62,24 @@ ams:
       nack-cooldown: 100ms
 
 management:
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        all: true
   endpoints:
     web:
       exposure:
-        include: health
+        include: "health, metrics, prometheus"
   endpoint:
     health:
       probes:
         enabled: true
+    metrics:
+      access: read_only
+    prometheus:
+      access: read_only
 
 logging:
   pattern:

@@ -11,6 +11,8 @@ spring:
     url: jdbc:postgresql://${DBHOST}:${DBPORT}/${DBNAME}
     username: ${DBUSER}
     password: ${DBPASS}
+    hikari:
+      pool-name: ${spring.application.name}-db
   jooq:
     sql-dialect: POSTGRES
   kafka:
@@ -33,6 +35,9 @@ spring:
     listener:
       ack-mode: manual
       missing-topics-fatal: false
+      observation-enabled: true
+    template:
+      observation-enabled: true
 
 ams:
   kafka:

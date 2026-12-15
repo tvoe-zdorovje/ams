@@ -7,11 +7,13 @@ spring:
       jdbcUrl: jdbc:postgresql://${USSDBHOST}:${USSDBPORT}/${USSDBNAME}
       username: ${DBUSER}
       password: ${DBPASS}
+      pool-name: user-service-db
     administration-db:
       driver-class-name: org.postgresql.Driver
       jdbcUrl: jdbc:postgresql://${ADSDBHOST}:${ADSDBPORT}/${ADSDBNAME}
       username: ${DBUSER}
       password: ${DBPASS}
+      pool-name: administration-service-db
   data:
     redis:
       connect-timeout: 3s
@@ -29,6 +31,7 @@ spring:
     listener:
       ack-mode: manual
       missing-topics-fatal: false
+      observation-enabled: true
 
 ams:
   redis:
